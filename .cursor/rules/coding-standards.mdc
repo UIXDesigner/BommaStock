@@ -1,0 +1,80 @@
+---
+description: Project coding standards — TypeScript, layered architecture, no hardcoded rules, tests for critical logic, verify before done
+alwaysApply: true
+---
+
+# Coding Standards
+
+Follow existing project architecture before introducing new patterns. Reuse packages, components, and services. Do not rewrite unrelated working code. Implement the smallest maintainable change.
+
+If a new pattern conflicts with `AGENTS.md`, other `.cursor/rules`, or a LOCKED `/docs` decision, stop and resolve before coding.
+
+## TypeScript
+
+Use TypeScript. Prefer strong typing. Avoid unnecessary `any`. Use meaningful names. Keep functions and components focused on one job.
+
+```ts
+// ❌ BAD
+function handle(data: any) { return data.price * 1.18; }
+
+// ✅ GOOD
+function quoteLine(input: QuoteInput): QuoteResult {
+  return pricingService.quote(input);
+}
+```
+
+## Layers
+
+```text
+UI → Application Logic → Services → Data Access → Database / External Services
+```
+
+- Apps import packages. Packages must not import apps.
+- Do not put database, storage, or payment logic in UI components.
+- Do not duplicate business logic across Admin and Storefront.
+
+```tsx
+// ❌ BAD
+export function Price() {
+  const rows = await prisma.assetLicense.findMany();
+  return <span>{rows[0].pricePaise / 100}</span>;
+}
+
+// ✅ GOOD
+export function Price({ pricePaise }: { pricePaise: number }) {
+  return <PriceDisplay pricePaise={pricePaise} />;
+}
+```
+
+## Do not hardcode
+
+Pricing · permissions · environment configuration · business rules
+
+Those belong in data, services, or environment variables. `RAZORPAY_KEY_ID` may be public; all other secrets are server-only. Never expose secrets, private `storageKey` values, or original customer artwork via public URLs.
+
+Validate API inputs with schemas (Zod). Trust the server, not the client, for price, permission, and order state.
+
+## UI and errors
+
+Handle loading, success, empty, and error states. Use reusable components. Use centralized error handling where appropriate. Never swallow errors silently.
+
+## Tests (critical logic)
+
+Write tests for: pricing, custom dimensions, image validation, permissions, order state transitions, design approval, refund rules.
+
+A custom design must not enter production without explicit customer approval. Production uses only the approved proof version.
+
+## Bug fixes
+
+1. Identify the root cause.
+2. Fix the root cause.
+3. Avoid unnecessary refactoring.
+4. Verify the affected flow.
+
+## Before completing
+
+- Run type checking.
+- Run linting.
+- Run relevant tests.
+- Verify affected UI states (loading, empty, error, success).
+- Verify responsive behavior.

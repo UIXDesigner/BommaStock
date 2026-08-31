@@ -1,0 +1,15 @@
+{
+  "name": "Bommastock",
+  "install": "corepack enable && pnpm install --frozen-lockfile",
+  "terminals": [
+    {
+      "name": "dev",
+      "command": "pnpm dev",
+      "description": "Runs the storefront (http://localhost:3000) and admin (http://localhost:3001) Next.js dev servers together via Turborepo."
+    }
+  ],
+  "ports": [
+    { "name": "storefront", "port": 3000 },
+    { "name": "admin", "port": 3001 }
+  ]
+}

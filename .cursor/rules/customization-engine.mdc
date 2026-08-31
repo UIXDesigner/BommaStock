@@ -1,0 +1,79 @@
+---
+description: Balaji Wall Decor customization engine — upload, validation, customizer, preview, pricing, saved designs, proofs, and approval
+globs:
+  - "packages/image-processing/**"
+  - "**/customizer/**"
+  - "**/customization/**"
+  - "**/saved-designs/**"
+  - "**/custom-orders/**"
+  - "**/proofs/**"
+  - "**/quotes/**"
+  - "**/image-quality/**"
+  - "**/*customizer*"
+  - "**/*proof*"
+  - "**/*artwork*"
+alwaysApply: false
+---
+
+# Customization Engine — Balaji Wall Decor
+
+Apply when working on image upload, image processing, customizer, product configuration, preview, custom dimensions, custom pricing, saved designs, custom orders, design proofs, or design approvals.
+
+Keep customization business logic in packages, not UI. Reuse `packages/image-processing` and existing storage/commerce services. Do not hardcode prices. If this conflicts with `AGENTS.md` or a LOCKED `/docs` decision, stop and resolve before coding.
+
+## Required capabilities
+
+Upload (high-resolution) · validation · quality analysis · crop · zoom · pan · rotate · aspect ratio · custom dimensions · material · frame · finish · backlight · dynamic pricing · preview · saved designs · custom quotes · proofs · revisions · customer approval
+
+## Asset model (never collapse these)
+
+```text
+Original Asset          immutable customer upload; private storage
++ Processed Preview     derived visualization only
++ Configuration         size, crop, material, frame, finish, backlight, …
++ Proof Versions        v1, v2, v3, …, Approved Version
+```
+
+Never modify the original upload destructively. Never overwrite a prior proof. Processing writes new derivatives and new proof versions.
+
+```ts
+// ❌ BAD — mutate the original and reuse one preview key
+await sharp(originalPath).rotate(90).toFile(originalPath);
+
+// ✅ GOOD — keep original; write a versioned derivative
+await storeDerivative({ assetId, kind: "PREVIEW", version, buffer });
+```
+
+## Image quality
+
+States: `EXCELLENT` | `GOOD` | `WARNING` | `NOT_SUITABLE`
+
+Explain problems in customer language (too small for selected size, low DPI, heavy crop, blur). Do not block browsing on `WARNING`; do block purchase/production on `NOT_SUITABLE` for the selected dimensions.
+
+Validate custom dimensions against product min/max and print-quality rules. Invalid dimensions must not price or persist.
+
+## Pricing and persistence
+
+Price from the current configuration via server-side rules. Persist the **exact configuration used to calculate price** on the cart line and the order line. If live price diverges from the quoted config, require confirmation — do not silently reprice.
+
+## Proofs and production
+
+Every proof has a version (`Version 1`, `Version 2`, `Version 3`, … `Approved Version`).
+
+Production may use only the approved version, and only after explicit customer approval.
+
+```ts
+// ❌ BAD
+startProduction({ proofId: latestProof.id });
+
+// ✅ GOOD
+if (proof.versionStatus === "APPROVED" && proof.customerApprovedAt) {
+  startProduction({ proofId: proof.id, version: proof.version });
+}
+```
+
+## Storage and failures
+
+Original high-resolution customer artwork is private. Never expose it via `publicUrl`. Browser access is a short-lived `signedUrl` only where entitlement allows. Do not put originals in public CDN keys or send `storageKey` to the client.
+
+Handle upload failure and processing failure with a recoverable error state. Show progress for long-running processing. Never leave the original in a corrupted or replaced state after a failed job.

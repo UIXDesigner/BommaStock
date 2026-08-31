@@ -1,0 +1,101 @@
+---
+description: Balaji Wall Decor product architecture — models, journeys, PET, surfaces, custom-order lifecycle, and engineering constraints
+alwaysApply: true
+---
+
+# Balaji Wall Decor — Product Architecture
+
+Balaji Wall Decor is a premium wall-art commerce and customization platform. It is **not** a conventional e-commerce site. Code and product decisions must support physical production, customization, proofs, approval, and delivery — not catalog checkout alone.
+
+If this architecture conflicts with `AGENTS.md` or a LOCKED decision in `/docs`, stop and resolve the conflict before writing code.
+
+## Product models
+
+| Model | Flow |
+|---|---|
+| BUY | Browse an existing product → configure → purchase |
+| CUSTOMIZE | Upload image → configure size/material/frame → preview → purchase |
+| CREATE | Request something unique → quote/design proof → approve → production → delivery |
+
+Capabilities: ready-to-buy products, configurable products, custom photo products, fully custom artwork, custom dimensions, custom quotes, design proofs, customer approval, production workflow, quality control, shipping.
+
+## Customer journey
+
+Imagine → Discover → Customize → Visualize → Validate → Trust → Purchase → Produce → Deliver → Share → Retain
+
+UX must move the customer through this journey. Do not skip Visualize, Validate, or Trust on customizable or custom work.
+
+## PET (hypotheses, not validated facts)
+
+- Emotional Schema: "My space should reflect something meaningful about me."
+- Theme: "Make Your Space Truly Yours."
+- Frame: "Your wall is more than a wall."
+- Meme: "Imagine it. We make it."
+
+Treat these as working hypotheses. Do not present them as scientifically validated.
+
+**Drives to strengthen:** Identity, self-image, social status, social bonding, legacy, aesthetic pleasure, efficacy, accomplishment, belonging, recognition.
+
+**Blocks to reduce:** Uncertainty about size, image quality, or final appearance; fear of poor print quality or the wrong configuration; customization complexity; delivery uncertainty; trust concerns; pricing uncertainty.
+
+```tsx
+// ❌ BAD — SKU checkout with no visualization or reassurance
+<Button onClick={buyNow}>Buy</Button>
+
+// ✅ GOOD — match the model: visualize configuration, then purchase
+<Preview size={size} material={material} frame={frame} />
+<Button onClick={addConfiguredItem}>Add to cart</Button>
+```
+
+## Consumer surfaces
+
+Home · Premium Acrylic Wall Art · Backlit LED Frame · Premium Acrylic God's · Customize Your Photo · Shop by Room · Shop by Occasion · Custom Creation · Bulk / Corporate · Search · Account · Wishlist · Cart · Track Order
+
+Do not invent parallel storefront IA. Extend these surfaces.
+
+## Admin surfaces
+
+Dashboard · Products · Categories · Collections · Media Library · Pricing · Orders · Customers · Custom Orders · Design Queue · Proofs · Quotes · Production · Quality Control · Inventory · Pages · Page Builder · Menus · Banners · Themes · Campaigns · Coupons · Notifications · Users · Roles · Permissions · Access Control · Configuration · Audit Logs · Analytics
+
+Do not invent parallel admin IA. Extend these surfaces.
+
+## Custom-order lifecycle
+
+Submitted → Under Review → Design in Progress → Proof Ready → Customer Approval Pending → Approved → Production → Quality Check → Packed → Dispatched → Delivered → Completed
+
+**Hard rule:** a custom design must never enter Production without explicit customer approval.
+
+```ts
+// ❌ BAD
+if (order.status === "PROOF_READY") startProduction(order);
+
+// ✅ GOOD
+if (order.status === "APPROVED" && order.customerApprovedAt) {
+  startProduction(order);
+}
+```
+
+Preserve original customer artwork. Version every custom design. Never overwrite a prior proof.
+
+## Engineering
+
+- Reuse existing architecture, components, and services. Do not add unnecessary dependencies.
+- Keep business logic out of UI components. Do not duplicate logic across apps.
+- Do not hardcode pricing or permissions. Keep business rules configurable.
+- Handle loading, empty, error, and success states.
+- Consider accessibility, responsive behavior, security, and analytics.
+- Protect customer artwork and personal information.
+- Do not rewrite unrelated working code. Implement the smallest maintainable change.
+
+## Before implementing
+
+1. Inspect the existing architecture.
+2. Identify reusable components.
+3. Identify related services and APIs.
+4. Check existing data models.
+5. Check authorization requirements.
+6. Consider responsive behavior.
+7. Consider accessibility.
+8. Consider security.
+9. Consider analytics.
+10. Implement the smallest maintainable solution.

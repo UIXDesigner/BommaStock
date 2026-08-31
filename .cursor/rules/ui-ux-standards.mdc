@@ -1,0 +1,107 @@
+---
+description: Balaji Wall Decor UI/UX standards for consumer storefront and admin — visual-first, conversion-focused, accessible
+globs:
+  - "**/*.tsx"
+  - "**/*.jsx"
+  - "**/*.css"
+alwaysApply: false
+---
+
+# UI/UX Standards — Balaji Wall Decor
+
+Applies to Consumer Website and Admin UI. Design system: premium, minimal, visual-first, trustworthy, conversion-focused, responsive, accessible.
+
+Do not sacrifice usability for decorative UI. Reuse `packages/ui`. Keep business logic out of components. Prices are display values; the server is authoritative. Do not hardcode prices.
+
+If this conflicts with `AGENTS.md`, `.cursor/rules/balaji-wall-decor-architecture.mdc`, or a LOCKED `/docs` decision, stop and resolve before coding.
+
+## Consumer priorities (in order)
+
+1. Product imagery
+2. Product understanding
+3. Configuration clarity
+4. Preview
+5. Price transparency
+6. Delivery confidence
+7. Trust
+8. Purchase
+
+Imagery dominates. Chrome stays quiet. Configuration, preview, price, and delivery must be visible before purchase.
+
+## Admin priorities (in order)
+
+1. Task efficiency
+2. Information hierarchy
+3. Information density
+4. Search and filtering
+5. Bulk operations
+6. Status visibility
+7. Error prevention
+8. Auditability
+
+Admin is dense and operational. Do not copy storefront visual-first layouts into admin tables, queues, or workflow screens.
+
+## Product cards
+
+Every card must communicate:
+
+- Product image
+- Product name
+- Price (from server, GST-inclusive display)
+- Rating when available
+- Customizable indicator
+- Backlit indicator when applicable
+- Wishlist action
+
+```tsx
+// ❌ BAD — image only, price and affordances missing
+<Card><img src={src} alt="" /></Card>
+
+// ✅ GOOD — visual-first, complete commercial information
+<ProductCard
+  image={thumbnailUrl}
+  name={name}
+  pricePaise={pricePaise}
+  rating={rating}
+  customizable={customizable}
+  backlit={backlit}
+  onWishlist={toggleWishlist}
+/>
+```
+
+## Product detail
+
+Separate these regions; do not collapse them into one undifferentiated block:
+
+1. Product information
+2. Configuration
+3. Pricing
+4. Delivery
+5. Trust information
+
+## Customization
+
+- A visible preview is required. Never configure size, material, or frame without showing the result.
+- Use progressive disclosure for complex configuration. Show essentials first; reveal advanced options on demand.
+
+```tsx
+// ❌ BAD — options with no preview
+<SizeSelect /><MaterialSelect /><Submit />
+
+// ✅ GOOD — preview first, progressive options
+<Preview config={config} />
+<EssentialOptions />
+{advancedOpen && <AdvancedOptions />}
+```
+
+## Required states
+
+Every view and key interaction must handle: loading, empty, error, success, permission denied, network failure.
+
+Follow WCAG 2.2 AA: keyboard, visible focus, semantic HTML, contrast, labels, error messages, alt text, reduced motion.
+
+## Consistency
+
+Use shared primitives for: typography, spacing, buttons, forms, cards, tables, modals, status indicators, toasts, empty states, loading states, error states.
+
+Do not invent one-off visual systems per page. Match existing spacing, radius, and type hierarchy in `/docs/DESIGN_SYSTEM.md` when implementing.

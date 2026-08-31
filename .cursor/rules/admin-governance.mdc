@@ -1,0 +1,78 @@
+---
+description: Balaji Wall Decor admin governance — RBAC, server-side authorization, sensitive-operation audit, PII and finance controls
+globs:
+  - "apps/admin/**"
+  - "**/rbac/**"
+  - "**/permissions/**"
+  - "**/audit/**"
+  - "**/*permission*"
+  - "**/*audit*"
+  - "**/*role*"
+alwaysApply: false
+---
+
+# Admin Governance — Balaji Wall Decor
+
+Applies to the Admin application: roles, permissions, access control, and audit logs.
+
+Do not hardcode permissions in UI or route maps. Keep rules configurable. Authorization is enforced **server-side**. Hiding a button is not security. If this conflicts with `AGENTS.md` or a LOCKED `/docs` decision (including MVP `CUSTOMER` | `ADMIN`), stop and resolve before coding.
+
+## Roles
+
+Super Admin · Business Admin · Product Manager · Content Manager · Designer · Production Manager · QC Manager · Customer Support · Marketing Manager · Finance · Read Only
+
+Assign permissions to roles. Do not scatter role-name checks through feature code when a permission check will do.
+
+```ts
+// ❌ BAD
+if (user.role === "FINANCE") await refund(order);
+
+// ✅ GOOD
+await requirePermission({ actor: user, module: "ORDERS", screen: "ORDER_DETAIL", action: "REFUND", scope: { orderId } });
+```
+
+## Permission model
+
+`Module → Screen → Action → Data Scope`
+
+**Actions:** `VIEW` | `CREATE` | `EDIT` | `DELETE` | `APPROVE` | `PUBLISH` | `EXPORT` | `REFUND` | `ASSIGN`
+
+Data scope limits *which* rows (own vs all, PII vs masked, financial vs operational). A `VIEW` on Orders does not imply `REFUND` or unmasked customer data.
+
+Frontend checks are for UX only. Every mutation and every sensitive read (PII, finance, artwork originals, export) re-checks on the server.
+
+## Least privilege
+
+- Financial operations (`REFUND` and related) require an explicit finance-capable permission. Do not grant them to Designer, Content, or Read Only by default.
+- Customer personal data is accessible only to roles that require it (typically Customer Support, Finance, Super/Business Admin). Other roles see masked fields.
+- Read Only: `VIEW` only. No `CREATE`, `EDIT`, `DELETE`, `APPROVE`, `PUBLISH`, `EXPORT`, `REFUND`, or `ASSIGN`.
+
+## Audit
+
+Sensitive operations write **immutable** audit records. Never update or delete audit rows from application code.
+
+| Field | Required |
+|---|---|
+| Actor | user id |
+| Action | permission action or security event |
+| Resource | type (User, Product, Order, …) |
+| Resource ID | id |
+| Previous value | when data changed |
+| New value | when data changed |
+| Timestamp | server time |
+| Session | relevant session/request metadata (not secrets) |
+
+**Must audit:** login, failed login, user creation, user deactivation, role changes, permission changes, product creation, product deletion, product price changes, media deletion, order modifications, refunds, page publishing, theme changes, configuration changes, design approvals.
+
+Do not log passwords, payment credentials, raw card data, webhook secrets, or private `storageKey` values. Never store those in source.
+
+```ts
+// ❌ BAD — client-trusted role; secrets in logs
+console.log("refund", { password, razorpaySecret, body });
+
+// ✅ GOOD — server permission, immutable audit, no secrets
+await requirePermission({ actor, module: "ORDERS", action: "REFUND", scope });
+const previous = snapshot(order);
+const next = await refundOrder(orderId);
+await audit.write({ actor: actor.id, action: "REFUND", resource: "Order", resourceId: orderId, previous, next, at: new Date(), session: sessionMeta(req) });
+```
